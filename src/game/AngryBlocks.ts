@@ -6,6 +6,7 @@ import { CollidableObjectType, Collision, RenderableObjectType } from '../types/
 
 
 const GRAVITY_FORCE = 980
+const BLOCK_FRICTION = 6
 
 
 const lerp = (A: number, B: number, T: number) => {
@@ -156,6 +157,26 @@ export class Ball extends CollidableEntity {
         let distY = this.collision.position.y-testY;
         let distance = Math.sqrt( (distX*distX) + (distY*distY) );
 
+
+        if (distance === 0) {
+            const left = this.collision.position.x - rect.position.x;
+            const right = rect.position.x + rect.shape.width - this.collision.position.x;
+            const top = this.collision.position.y - rect.position.y;
+            const bottom = rect.position.y + rect.shape.height - this.collision.position.y;
+            const closest = Math.min(left, right, top, bottom);
+
+            const normal =
+                closest === left ? new Vector2(-1, 0) :
+                closest === right ? new Vector2(1, 0) :
+                closest === top ? new Vector2(0, -1) :
+                new Vector2(0, 1);
+
+            return {
+                normal,
+                penetration: closest + (this.collision.shape.radius || 0),
+                contactPoint: new Vector2(0, 0)
+            };
+        }
 
         // if the distance is less than the radius, collision!
         if (distance <= ( this.collision.shape.radius || 0)) {
